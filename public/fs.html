@@ -55,7 +55,8 @@ body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:non
 .seg{margin-right:auto; display:inline-flex; padding:3px; gap:2px; border-radius:11px; background:var(--field); border:1px solid var(--glass-line)}
 .seg a{padding:5px 14px; border-radius:8px; color:var(--muted)!important; font-size:14px; font-weight:600}
 .seg a[aria-current=page]{background:var(--accent-tint); color:var(--accent)!important}
-@media (max-width:520px){ .navrow{flex-wrap:wrap; row-gap:10px} .seg{flex:1 0 100%} .seg a{flex:1; text-align:center} }
+.seg a{white-space:nowrap}
+@media (max-width:520px){ .navrow{flex-wrap:wrap; row-gap:10px} .seg{flex:1 0 100%} .seg a{flex:1; text-align:center; padding:5px 6px} }
 header.top{padding-block:4px 16px}
 h1{font-size:32px; font-weight:700; letter-spacing:.2px; margin:0; line-height:1.2; text-wrap:balance}
 .sub{color:var(--muted); font-size:14px; margin:4px 0 0}
@@ -218,7 +219,7 @@ dialog form label .fhint{font-weight:400; font-size:11px; text-transform:none; l
 <div class="wrap">
   <nav class="navrow">
     <div class="seg" role="navigation" aria-label="Inventory">
-      <a href="/">Drones</a><a href="/fs" aria-current="page">FS equipment</a>
+      <a href="/">Drones</a><a href="/fs" aria-current="page">FS equipment</a><a href="/calendar">Calendar</a>
     </div>
     <a href="#" id="labelsLink">QR labels</a>
     <a href="https://app.notion.com/p/415ba2f49658805aa91fc5c3c0a6dd02" target="_blank" rel="noopener">FS database</a>

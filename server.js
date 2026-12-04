@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { buildXlsx } = require("./xlsx");
 const makeFsApi = require("./fs-api");
+const makeCalApi = require("./cal-api");
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.NOTION_TOKEN;
@@ -92,6 +93,7 @@ function mapRecord(pg) {
 }
 
 const fsApi = makeFsApi({ notion, notionUpload, queryAll });
+const calApi = makeCalApi({ notion, queryAll });
 
 // Drone sheets for the combined Excel export (FS sheets come from fs-api.js).
 async function droneSheets() {
@@ -188,7 +190,7 @@ async function handleApi(req, body) {
   return null;
 }
 
-const PAGES = { "/": "index.html", "/fs": "fs.html" };
+const PAGES = { "/": "index.html", "/fs": "fs.html", "/calendar": "calendar.html" };
 
 http.createServer((req, res) => {
   const chunks = [];
@@ -211,7 +213,9 @@ http.createServer((req, res) => {
           return res.end(buf);
         }
         const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
-        const out = req.url.startsWith("/api/fs/") ? await fsApi.handle(req, body) : await handleApi(req, body);
+        const out = req.url.startsWith("/api/fs/") ? await fsApi.handle(req, body)
+          : req.url.startsWith("/api/cal/") ? await calApi.handle(req, body)
+          : await handleApi(req, body);
         if (out === null) { res.writeHead(404, { "Content-Type": "application/json" }); return res.end('{"error":"not found"}'); }
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(JSON.stringify(out));

@@ -7,6 +7,7 @@ toggle at the top:
 |-------|-------------------------------------|-----------------------|--------------|
 | `/`   | 📦 Drone stock + part Database (1)  | 🛸 Drone Borrow Log   | `/api/*`     |
 | `/fs` | FS DB (Cap.Dev equipment)           | FS Borrow Log         | `/api/fs/*`  |
+| `/calendar` | Team Calendar (editable)      | —                     | `/api/cal/*` |
 
 The Notion databases stay separate; only the app is shared. One team key
 and one "your name" entry work on both pages.
@@ -16,6 +17,13 @@ and one "your name" entry work on both pages.
 - **Export Excel** (either page) downloads `TRD-equipment-YYYY-MM-DD.xlsx` with four
   sheets: Drone Inventory, Drone Borrow Log, FS Inventory, FS Borrow Log
   (`GET /api/export.xlsx`, built by `xlsx.js`, no npm packages).
+- **Calendar** (`/calendar`, API `/api/cal/*`, `cal-api.js`): month view + list of the Notion
+  **Team Calendar** database. Add, edit and remove events from the website. Dated entries in
+  TH Test Team › Task List › **Test List** are copied in automatically (checked at most every
+  5 minutes); the Test List itself is only ever read. Removing an event ticks its **Removed**
+  box instead of deleting it, so it isn't re-imported. For the automatic copy, the Notion
+  integration must be connected to the **TH Test Team** page; without it the calendar still
+  works, it just stops pulling new Test List entries.
 - The FS integration needs the Notion integration connected to the **FS Database** page too.
 
 ## Drone checkout

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Calendar · TRD Checkout</title>
+<style>
+/* Layout: iOS liquid-glass — large title, grouped inset cards on gray, frosted panes over fixed color pools. */
+:root{
+  --bg:#c9c9d1;
+  --panel:rgba(255,255,255,.4);
+  --field:rgba(255,255,255,.42);
+  --glass-line:rgba(255,255,255,.6);
+  --fg:#000000;
+  --muted:#6c6c70;
+  --faint:#aeaeb2;
+  --line:rgba(60,60,67,.14);
+  --accent:#007aff;
+  --accent-tint:rgba(0,122,255,.12);
+  --ok:#6dba85;
+  --ok-text:#41795a;
+  --ok-tint:rgba(109,186,133,.22);
+  --warn:#e6bc6d;
+  --warn-text:#6f5318;
+  --warn-tint:rgba(228,178,86,.48);
+  --bad:#e07a70;
+  --bad-text:#b05549;
+  --bad-tint:rgba(224,122,112,.18);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;
+}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  color:var(--fg); font-family:var(--font); font-size:15px; line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(56px + env(safe-area-inset-bottom,0px));
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(420px 420px at 16% 8%, rgba(92,138,255,.65), transparent 70%),
+    radial-gradient(560px 560px at 90% 24%, rgba(174,118,255,.55), transparent 70%),
+    radial-gradient(520px 520px at 26% 90%, rgba(80,202,216,.55), transparent 70%),
+    radial-gradient(380px 380px at 72% 70%, rgba(255,255,255,.7), transparent 70%),
+    radial-gradient(300px 300px at 55% 40%, rgba(255,170,120,.35), transparent 70%)}
+.wrap{max-width:760px; margin:0 auto}
+[hidden]{display:none!important}
+
+.navrow{display:flex; justify-content:flex-end; gap:20px; padding-block:14px 0}
+.navrow a{color:var(--accent); text-decoration:none; font-size:15px}
+.navrow a:active{opacity:.5}
+.seg{margin-right:auto; display:inline-flex; padding:3px; gap:2px; border-radius:11px; background:var(--field); border:1px solid var(--glass-line)}
+.seg a{padding:5px 14px; border-radius:8px; color:var(--muted)!important; font-size:14px; font-weight:600}
+.seg a[aria-current=page]{background:var(--accent-tint); color:var(--accent)!important}
+.seg a{white-space:nowrap}
+@media (max-width:520px){ .navrow{flex-wrap:wrap; row-gap:10px} .seg{flex:1 0 100%} .seg a{flex:1; text-align:center; padding:5px 6px} }
+header.top{padding-block:4px 16px}
+h1{font-size:32px; font-weight:700; letter-spacing:.2px; margin:0; line-height:1.2; text-wrap:balance}
+.sub{color:var(--muted); font-size:14px; margin:4px 0 0}
+h2.sec{font-size:20px; font-weight:700; margin:26px 2px 10px}
+
+.summary{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-block:0 16px}
+.stat{border-radius:16px; padding:12px 14px 10px; color:#ffffff; border:1px solid rgba(255,255,255,.45);
+  backdrop-filter:blur(18px) saturate(1.4); -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 8px 24px rgba(40,40,60,.16), inset 0 1px 0 rgba(255,255,255,.45)}
+.stat.ok{background:rgba(109,186,133,.88)}
+.stat.warn{background:rgba(230,188,109,.92); color:#453312}
+.stat.bad{background:rgba(224,122,112,.88)}
+.stat.gray{background:rgba(142,142,150,.78)}
+.stat span{display:block; font-size:12px; font-weight:600; opacity:.95}
+.stat b{display:block; font-size:27px; font-weight:700; line-height:1.25; font-variant-numeric:tabular-nums}
+
+input,select,textarea,button{font:inherit; color:inherit}
+input,textarea{background:var(--field); border:1px solid var(--glass-line); border-radius:11px; padding:8px 12px; min-width:0; height:38px; box-sizing:border-box;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+input::placeholder{color:var(--faint)}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+
+/* ---- group cards ---- */
+.groups{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px}
+.gcard{all:unset; box-sizing:border-box; cursor:pointer; background:var(--panel); border:1px solid var(--glass-line); border-radius:18px; padding:14px 16px 12px;
+  display:flex; flex-direction:column; gap:7px;
+  backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 10px 30px rgba(40,40,60,.16), inset 0 1px 0 rgba(255,255,255,.6)}
+.gcard:active{opacity:.6}
+.gcard .gn{font-weight:700; font-size:16px; overflow-wrap:anywhere}
+.gcard .gc{color:var(--muted); font-size:13px}
+.gcard .grow{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.chip{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+  border-radius:999px; padding:4px 11px; white-space:nowrap}
+.chip::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor}
+.chip.av{background:var(--ok-tint); color:var(--ok-text)}
+.chip.bo{background:var(--warn-tint); color:var(--warn-text)}
+.chip.un,.chip.od{background:var(--bad-tint); color:var(--bad-text)}
+
+/* ---- borrowed batches ---- */
+.batches{display:flex; flex-direction:column; gap:10px}
+.batch{background:var(--panel); border:1px solid var(--glass-line); border-radius:18px; overflow:hidden;
+  backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 10px 30px rgba(40,40,60,.16), inset 0 1px 0 rgba(255,255,255,.6)}
+.batch.overdue{background:var(--bad-tint)}
+.bhead{display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; padding:12px 16px 9px; border-bottom:.5px solid var(--line)}
+.bhead b{font-size:15px}
+.bhead .bm{color:var(--muted); font-size:13px}
+.bhead .bm.due{color:var(--warn-text); font-weight:600}
+.bhead .bm.due.od{color:var(--bad-text)}
+.bhead .spacer{flex:1}
+ul.blist{list-style:none; margin:0; padding:0}
+ul.blist li{display:flex; align-items:center; gap:12px; padding:9px 16px}
+ul.blist li + li{border-top:.5px solid var(--line)}
+ul.blist .n{flex:1; min-width:0; overflow-wrap:anywhere}
+ul.blist .n small{color:var(--muted); display:block; font-size:12px}
+button.act{background:rgba(96,150,214,.9); color:#ffffff; border:0; border-radius:999px;
+  padding:0 18px; height:34px; min-width:88px; font-weight:600; font-size:15px; cursor:pointer}
+button.act:active{opacity:.7}
+button.act.secondary{background:rgba(255,255,255,.55); color:var(--accent); border:1px solid var(--glass-line);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:none}
+button.act.small{height:29px; min-width:72px; font-size:13px; padding:0 13px}
+button.act:disabled{opacity:.45; cursor:default}
+.empty,.banner{background:var(--panel); border-radius:18px; padding:30px 20px; text-align:center; color:var(--muted);
+  border:1px solid var(--glass-line); backdrop-filter:blur(24px) saturate(1.5); -webkit-backdrop-filter:blur(24px) saturate(1.5);
+  box-shadow:0 10px 30px rgba(40,40,60,.14)}
+.banner.error{color:var(--fg)}
+.banner.error .fix{color:var(--muted); font-size:13px; margin-top:6px}
+footer{margin-top:24px; text-align:center; color:rgba(60,60,67,.6); font-size:12px; padding-inline:14px}
+
+/* ---- sheet-style dialog ---- */
+dialog{background:rgba(238,238,243,.72); color:var(--fg); border:1px solid rgba(255,255,255,.65); border-radius:22px; padding:0; width:min(460px,92vw);
+  backdrop-filter:blur(32px) saturate(1.6); -webkit-backdrop-filter:blur(32px) saturate(1.6);
+  box-shadow:0 24px 70px rgba(20,20,35,.35), inset 0 1px 0 rgba(255,255,255,.6)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dhead{padding:20px 20px 6px; text-align:center}
+dialog h2{font-size:18px; font-weight:700; margin:0}
+dialog .dmeta{color:var(--muted); font-size:13px; margin:3px 0 0; overflow-wrap:anywhere}
+.picklist{list-style:none; margin:12px 14px 0; padding:0; max-height:46vh; overflow:auto;
+  background:rgba(255,255,255,.5); border:1px solid var(--glass-line); border-radius:14px}
+.picklist li{display:flex; align-items:center; gap:12px; padding:10px 14px}
+.picklist li + li{border-top:.5px solid var(--line)}
+.picklist li.off{opacity:.55}
+.picklist label{flex:1; display:flex; align-items:center; gap:12px; cursor:pointer; min-width:0}
+.picklist li.off label{cursor:default}
+.picklist .pn{flex:1; min-width:0; overflow-wrap:anywhere}
+.picklist .pn small{display:block; color:var(--muted); font-size:12px}
+.pick{width:22px; height:22px; margin:0; flex:none; accent-color:var(--accent)}
+dialog form{display:flex; flex-direction:column; gap:12px; padding:12px 20px 20px}
+dialog form label{display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+dialog form label input{font-weight:400; font-size:16px; text-transform:none; letter-spacing:normal; background:rgba(255,255,255,.55); height:42px}
+dialog form label .fhint{font-weight:400; font-size:11px; text-transform:none; letter-spacing:normal; opacity:.8; margin-top:-2px}
+.dbtns{display:flex; flex-direction:column-reverse; gap:8px; margin-top:8px}
+.dbtns button.act{height:46px; border-radius:13px; font-size:16px; min-width:0; width:100%}
+.derr{color:var(--bad-text); font-size:13px; margin:0; display:none; text-align:center}
+
+/* ---- toolbar + QR scanner ---- */
+.toolbar{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px}
+#scanBtn{height:38px; border-radius:11px; display:inline-flex; align-items:center; gap:7px}
+.scanbox{position:relative; margin:12px 20px 0; border-radius:16px; overflow:hidden; background:#000; min-height:200px}
+.scanbox video{display:block; width:100%; max-height:56vh; object-fit:contain}
+.scanbox canvas{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.scanbox::after{content:""; position:absolute; inset:12%; border:2px solid rgba(255,255,255,.85); border-radius:14px;
+  box-shadow:0 0 0 999px rgba(0,0,0,.28); pointer-events:none}
+#scanDlg .derr{padding:0 20px}
+#scanDlg .dbtns{padding:12px 20px 20px; margin-top:0}
+.scancart{display:flex; flex-wrap:wrap; gap:6px; padding:12px 20px 0}
+.scancart .citem{display:inline-flex; align-items:center; gap:7px; background:var(--accent-tint); color:var(--accent);
+  font-size:13px; font-weight:600; border-radius:999px; padding:4px 7px 4px 12px; max-width:100%}
+.scancart .citem em{font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.scancart .citem.ret{background:var(--warn-tint); color:var(--warn-text)}
+.scancart .citem button{all:unset; cursor:pointer; flex:none; width:19px; height:19px; line-height:19px; text-align:center;
+  border-radius:50%; background:rgba(60,60,67,.14); font-size:11px}
+.scancart .citem button:active{opacity:.5}
+#gdFields,#cdBorrowFields{display:flex; flex-direction:column; gap:12px}
+#regBtn{height:38px; border-radius:11px}
+.serialrow{display:flex; gap:8px}
+.serialrow input{flex:1; min-width:0}
+.serialrow button{height:42px; border-radius:11px; min-width:52px; padding:0}
+.previews{display:flex; flex-wrap:wrap; gap:8px}
+.previews .pv{position:relative}
+.previews img{width:72px; height:72px; object-fit:cover; border-radius:10px; display:block; border:1px solid var(--glass-line)}
+.previews button{all:unset; cursor:pointer; position:absolute; top:-6px; right:-6px; width:20px; height:20px; line-height:20px;
+  text-align:center; border-radius:50%; background:rgba(30,30,36,.85); color:#fff; font-size:11px}
+
+/* ---- QR label sheet ---- */
+.labels-actions{display:flex; gap:8px; margin:0 0 10px}
+.labels-note{color:var(--muted); font-size:14px; margin:0 0 14px; padding-inline:2px}
+.labelgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:10px}
+.label{background:#fff; color:#000; border:1.5px dashed #9a9aa0; border-radius:12px; padding:12px 8px 10px;
+  display:flex; flex-direction:column; align-items:center; text-align:center; break-inside:avoid}
+.label .lqr img,.label .lqr canvas{width:96px; height:96px; display:block}
+.label .ln{font-weight:700; font-size:13px; margin-top:7px; line-height:1.25; overflow-wrap:anywhere}
+.label .ls{font-size:11px; color:#4b4b50; font-variant-numeric:tabular-nums; margin-top:2px; overflow-wrap:anywhere}
+.label .lg{font-size:10px; color:#6c6c70; margin-top:2px; text-transform:uppercase; letter-spacing:.04em}
+
+@media print{
+  body{background:#fff!important; padding:0}
+  body::before,#toast{display:none!important}
+  body.labels-mode .navrow, body.labels-mode header.top, body.labels-mode footer,
+  body.labels-mode .labels-actions, body.labels-mode .labels-note{display:none!important}
+  .label{border-color:#000}
+}
+
+#toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  background:rgba(30,30,36,.88); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; max-width:86vw;
+  z-index:50; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:opacity .3s; opacity:0; pointer-events:none}
+#toast.show{opacity:1}
+
+@media (max-width:640px){ .summary{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:480px){ h1{font-size:28px} .groups{grid-template-columns:1fr 1fr} }
+@media (prefers-reduced-motion: no-preference){
+  .gcard.pending,.batch.pending{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.55}}
+}
+/* ---- calendar ---- */
+.calbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px}
+.calbar h2{font-size:22px; font-weight:700; margin:0 auto 0 4px; min-width:150px}
+.calbar button.act{height:36px}
+.navbtn{width:36px; padding:0!important; min-width:0!important; font-size:18px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 12px; margin:0 2px 12px; font-size:12px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:5px}
+.legend i{width:10px; height:10px; border-radius:3px; display:inline-block}
+.month{background:var(--panel); border:1px solid var(--glass-line); border-radius:18px; overflow:hidden;
+  backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 10px 30px rgba(40,40,60,.12)}
+.dow,.weeks .wk{display:grid; grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:8px 8px 6px}
+.day{min-height:104px; border-top:.5px solid var(--line); border-left:.5px solid var(--line); padding:4px 4px 6px; cursor:pointer; min-width:0}
+.wk .day:first-child{border-left:0}
+.day.out{background:rgba(255,255,255,.12)}
+.day.out .dn{opacity:.4}
+.day:hover{background:rgba(255,255,255,.28)}
+.day.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.dn{font-size:13px; font-weight:600; width:24px; height:24px; line-height:24px; text-align:center; border-radius:50%; margin:0 0 3px 2px}
+.day.today .dn{background:var(--accent); color:#fff}
+.ev{display:block; width:100%; text-align:left; border:0; font-size:12px; line-height:1.25; padding:2px 6px; margin:0 0 2px;
+  border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; color:#1c1c1e}
+.ev.cont{border-top-left-radius:0; border-bottom-left-radius:0}
+.ev.done{opacity:.55}
+.more{font-size:11px; color:var(--muted); padding:0 6px}
+.dots{display:none; gap:3px; flex-wrap:wrap; padding:0 4px}
+.dots i{width:6px; height:6px; border-radius:50%}
+.c-Test{background:#bcd3f2} .c-Demo{background:#d9c6f0} .c-OS{background:#f5cfa6} .c-Meeting{background:#d6d6dc}
+.c-Trip{background:#bfe3c6} .c-Other,.c-none{background:#e3e0d6}
+.agenda h2.sec{display:flex; justify-content:space-between; align-items:baseline}
+.agenda h2.sec small{font-size:13px; font-weight:500; color:var(--muted)}
+.alist{list-style:none; margin:0; padding:0; background:var(--panel); border:1px solid var(--glass-line); border-radius:18px; overflow:hidden;
+  backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6)}
+.alist li{display:flex; gap:12px; padding:11px 14px; cursor:pointer; align-items:flex-start}
+.alist li + li{border-top:.5px solid var(--line)}
+.alist li:hover{background:rgba(255,255,255,.28)}
+.alist .bar{width:5px; align-self:stretch; border-radius:3px; flex:0 0 auto}
+.alist .when{flex:0 0 92px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
+.alist .when small{display:block; font-weight:500; color:var(--muted)}
+.alist .what{min-width:0; flex:1}
+.alist .what b{display:block; font-size:15px; font-weight:600; overflow-wrap:anywhere}
+.alist .what span{display:block; font-size:13px; color:var(--muted); overflow-wrap:anywhere}
+.alist .tag{font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; flex:0 0 auto; color:#1c1c1e}
+.alist .empty-row{cursor:default; color:var(--muted); font-size:14px; justify-content:center}
+.alist .empty-row:hover{background:none}
+dialog form .two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px}
+dialog form .two input,dialog form .three select{width:100%; min-width:0}
+dialog form .three{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+dialog form label select,dialog form label textarea{font-weight:400; font-size:16px; text-transform:none; letter-spacing:normal; background:rgba(255,255,255,.55); height:42px}
+dialog form label select{border:1px solid var(--glass-line); border-radius:11px; padding:0 10px; appearance:auto}
+.dots i.c-Test{background:#5b8fd9} .dots i.c-Demo{background:#9b6fd6} .dots i.c-OS{background:#e59a4f} .dots i.c-Meeting{background:#8e8e96}
+.dots i.c-Trip{background:#58b26c} .dots i.c-Other,.dots i.c-none{background:#b3a98c}
+dialog form label textarea{height:76px; padding:8px 12px; resize:vertical}
+dialog .srcnote{font-size:12px; color:var(--muted); margin:0}
+#evDlg{width:min(560px,94vw)}
+#evDlg form{max-height:calc(100dvh - 120px); overflow:auto}
+.derr:not(:empty){display:block}
+.dbtns.row{flex-direction:row; flex-wrap:wrap}
+.dbtns.row button{flex:1 1 30%}
+button.act.danger{background:rgba(224,122,112,.9)}
+@media (max-width:640px){
+  .day{min-height:54px; padding:3px 2px}
+  .day .ev,.day .more{display:none}
+  .dots{display:flex}
+  .dn{font-size:12px; width:22px; height:22px; line-height:22px; margin:0 auto 3px}
+  .dow div{text-align:center; padding:8px 0 6px}
+  dialog form .three{grid-template-columns:1fr}
+  .alist .when{flex-basis:76px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="navrow">
+    <div class="seg" role="navigation" aria-label="Inventory">
+      <a href="/">Drones</a><a href="/fs">FS equipment</a><a href="/calendar" aria-current="page">Calendar</a>
+    </div>
+  </nav>
+  <header class="top">
+    <h1>Team Calendar</h1>
+    <p class="sub">Tests, demos and trips. New dated entries in the TH Test Team Test List appear here automatically; changes here never touch the Test List.</p>
+  </header>
+
+  <div class="calbar">
+    <button class="act secondary navbtn" id="prevBtn" type="button" aria-label="Previous month">‹</button>
+    <button class="act secondary navbtn" id="nextBtn" type="button" aria-label="Next month">›</button>
+    <h2 id="monthTitle">–</h2>
+    <button class="act secondary" id="todayBtn" type="button">Today</button>
+    <button class="act" id="addBtn" type="button">＋ Add event</button>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div id="loading" class="empty">Loading calendar…</div>
+  <div id="errbox" class="banner error" hidden></div>
+
+  <div class="month" id="month" hidden>
+    <div class="dow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+    <div class="weeks" id="weeks"></div>
+  </div>
+
+  <section class="agenda" id="agenda" hidden>
+    <h2 class="sec"><span id="agTitle">This month</span><small id="agMeta"></small></h2>
+    <ul class="alist" id="alist"></ul>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<!-- add / edit event -->
+<dialog id="evDlg">
+  <div class="dhead"><h2 id="evTitle">Add event</h2><p class="dmeta" id="evMeta"></p></div>
+  <form id="evForm" method="dialog" novalidate>
+    <label>Title<input id="eName" required maxlength="200" autocomplete="off"></label>
+    <div class="two">
+      <label>Start<input id="eStart" type="date" required></label>
+      <label>End (optional)<input id="eEnd" type="date"></label>
+    </div>
+    <div class="three">
+      <label>Type<select id="eType"><option value="">—</option><option>Test</option><option>Demo</option><option>OS</option><option>Meeting</option><option>Trip</option><option>Other</option></select></label>
+      <label>Status<select id="eStatus"><option value="">—</option><option>Not started</option><option>In progress</option><option>Done</option></select></label>
+      <label>Priority<select id="ePrio"><option value="">—</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+    </div>
+    <label>Location<input id="eLoc" maxlength="200" list="locList" autocomplete="off"></label>
+    <div class="two">
+      <label>System<input id="eSys" maxlength="300" autocomplete="off"></label>
+      <label>Test type<input id="eTT" maxlength="200" autocomplete="off"></label>
+    </div>
+    <label>POC / people<input id="ePoc" maxlength="300" list="pocList" autocomplete="off"></label>
+    <label>Notes<textarea id="eNotes" maxlength="2000"></textarea></label>
+    <p class="srcnote" id="eSrc" hidden>Copied from the Test List. Editing it here does not change the Test List.</p>
+    <p class="derr" id="eErr"></p>
+    <div class="dbtns row">
+      <button type="button" class="act danger" id="eRemove" hidden>Remove</button>
+      <button type="button" class="act secondary" id="eCancel">Cancel</button>
+      <button type="submit" class="act" id="eSave">Save</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="locList"></datalist>
+<datalist id="pocList"></datalist>
+
+<!-- team key -->
+<dialog id="keyDlg">
+  <div class="dhead"><h2>Team key</h2><p class="dmeta">This app is protected. Enter the shared team key.</p></div>
+  <form id="keyForm" method="dialog" novalidate>
+    <label>Key<input id="kVal" type="password" required></label>
+    <p class="derr" id="kErr"></p>
+    <div class="dbtns"><button class="act" type="submit">Continue</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600); }
+
+/* ---- API with the shared team key ---- */
+function teamKey(){ try { return localStorage.getItem("trd-key") || ""; } catch(e){ return ""; } }
+async function api(path, opts){
+  const o = Object.assign({ headers: {} }, opts);
+  o.headers["Content-Type"] = "application/json";
+  const k = teamKey(); if (k) o.headers["x-team-key"] = k;
+  const res = await fetch(path, o);
+  if (res.status === 401){ await askKey(); return api(path, opts); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+function askKey(){
+  return new Promise(resolve => {
+    const dlg = $("keyDlg");
+    $("kErr").style.display = teamKey() ? "block" : "none";
+    $("kErr").textContent = "That key was not accepted — try again.";
+    dlg.showModal(); $("kVal").focus();
+    $("keyForm").onsubmit = e => {
+      e.preventDefault();
+      const v = $("kVal").value.trim();
+      if (!v) return;
+      try { localStorage.setItem("trd-key", v); } catch(e2){}
+      dlg.close(); resolve();
+    };
+  });
+}
+
+/* ---- dates as YYYY-MM-DD strings (no time-zone surprises) ---- */
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const todayStr = () => ymd(new Date());
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const fmt = s => { const d = parse(s); return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3); };
+const evEnd = e => (e.end || e.start).slice(0, 10);
+const evStart = e => e.start.slice(0, 10);
+const typeClass = e => "c-" + (e.jobType && /^(Test|Demo|OS|Meeting|Trip|Other)$/.test(e.jobType) ? e.jobType : "none");
+
+let EVENTS = [];
+let view = new Date(); view.setDate(1);
+let selDay = null;
+
+function render(){
+  const y = view.getFullYear(), m = view.getMonth();
+  $("monthTitle").textContent = MONTHS[m] + " " + y;
+  const first = new Date(y, m, 1);
+  const lead = (first.getDay() + 6) % 7;                // Monday-first grid
+  const gridStart = ymd(new Date(y, m, 1 - lead));
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  const weeks = Math.ceil((lead + lastDay) / 7);
+  const today = todayStr();
+  let html = "";
+  for (let w = 0; w < weeks; w++){
+    html += '<div class="wk">';
+    for (let i = 0; i < 7; i++){
+      const day = addDays(gridStart, w * 7 + i);
+      const d = parse(day);
+      const evs = EVENTS.filter(e => evStart(e) <= day && evEnd(e) >= day);
+      const cls = ["day"];
+      if (d.getMonth() !== m) cls.push("out");
+      if (day === today) cls.push("today");
+      if (day === selDay) cls.push("sel");
+      const shown = evs.slice(0, 3).map(e => {
+        const cont = evStart(e) < day && i !== 0;
+        return '<button type="button" class="ev ' + typeClass(e) + (cont ? " cont" : "") + (e.status === "Done" ? " done" : "") +
+          '" data-ev="' + e.id + '" title="' + esc(e.name) + '">' + (cont ? "&nbsp;" : esc(e.name)) + '</button>';
+      }).join("");
+      const more = evs.length > 3 ? '<div class="more">+' + (evs.length - 3) + ' more</div>' : "";
+      const dots = '<div class="dots">' + evs.slice(0, 6).map(e => '<i class="' + typeClass(e) + '"></i>').join("") + '</div>';
+      html += '<div class="' + cls.join(" ") + '" data-day="' + day + '"><div class="dn">' + d.getDate() + '</div>' + shown + more + dots + '</div>';
+    }
+    html += '</div>';
+  }
+  $("weeks").innerHTML = html;
+  renderAgenda();
+}
+
+function renderAgenda(){
+  const y = view.getFullYear(), m = view.getMonth();
+  let list, title;
+  if (selDay){
+    list = EVENTS.filter(e => evStart(e) <= selDay && evEnd(e) >= selDay);
+    const d = parse(selDay);
+    title = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  } else {
+    const a = ymd(new Date(y, m, 1)), b = ymd(new Date(y, m + 1, 0));
+    list = EVENTS.filter(e => evStart(e) <= b && evEnd(e) >= a);
+    title = MONTHS[m] + " " + y;
+  }
+  $("agTitle").textContent = title;
+  $("agMeta").innerHTML = list.length + " event" + (list.length === 1 ? "" : "s") +
+    (selDay ? ' · <a href="#" id="showMonth">whole month</a>' : "");
+  if (selDay) $("showMonth").onclick = ev => { ev.preventDefault(); selDay = null; render(); };
+  $("alist").innerHTML = list.length ? list.map(e => {
+    const multi = e.end && evEnd(e) !== evStart(e);
+    const sub = [e.location, e.poc, e.system].filter(Boolean).join(" · ");
+    return '<li data-ev="' + e.id + '"><span class="bar ' + typeClass(e) + '"></span>' +
+      '<div class="when">' + fmt(evStart(e)) + (multi ? '<small>to ' + fmt(evEnd(e)) + '</small>' : "") + '</div>' +
+      '<div class="what"><b>' + esc(e.name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : "") + '</div>' +
+      (e.jobType || e.status ? '<span class="tag ' + typeClass(e) + '">' + esc([e.jobType, e.status].filter(Boolean).join(" · ")) + '</span>' : "") +
+      '</li>';
+  }).join("") : '<li class="empty-row">' + (selDay ? "Nothing on this day — tap ＋ Add event to plan something." : "No events this month.") + '</li>';
+}
+
+function renderLegend(){
+  $("legend").innerHTML = ["Test","Demo","OS","Meeting","Trip","Other"].map(t => '<span><i class="c-' + t + '"></i>' + t + '</span>').join("");
+}
+
+function fillLists(){
+  const uniq = arr => [...new Set(arr.filter(Boolean).map(s => s.trim()))].sort();
+  $("locList").innerHTML = uniq(EVENTS.map(e => e.location)).map(v => '<option value="' + esc(v) + '">').join("");
+  $("pocList").innerHTML = uniq(EVENTS.flatMap(e => (e.poc || "").split(","))).map(v => '<option value="' + esc(v) + '">').join("");
+}
+
+async function load(sync){
+  try {
+    const d = await api("/api/cal/data" + (sync ? "?sync=1" : ""));
+    EVENTS = d.events;
+    $("loading").hidden = true; $("errbox").hidden = true;
+    $("month").hidden = false; $("agenda").hidden = false;
+    $("foot").textContent = "Saved in the Notion Team Calendar" +
+      (d.syncError ? " · couldn’t read the Test List (" + d.syncError + ")" : " · Test List checked " + (d.synced ? new Date(d.synced).toLocaleTimeString() : "—"));
+    fillLists();
+    render();
+  } catch(err){
+    $("loading").hidden = true;
+    const b = $("errbox"); b.hidden = false;
+    b.innerHTML = "<b>Couldn't load the calendar.</b><div class='fix'>" + esc(err.message) + "</div>";
+  }
+}
+
+/* ---- add / edit dialog ---- */
+let editing = null;
+function openEvent(e, day){
+  editing = e || null;
+  $("evTitle").textContent = e ? "Edit event" : "Add event";
+  $("evMeta").textContent = e ? (fmt(evStart(e)) + (e.end && evEnd(e) !== evStart(e) ? " – " + fmt(evEnd(e)) : "")) : "";
+  $("eName").value = e ? e.name : "";
+  $("eStart").value = e ? evStart(e) : (day || selDay || todayStr());
+  $("eEnd").value = e && e.end ? evEnd(e) : "";
+  $("eType").value = e && e.jobType || "";
+  $("eStatus").value = e && e.status || (e ? "" : "Not started");
+  $("ePrio").value = e && e.priority || "";
+  $("eLoc").value = e && e.location || "";
+  $("eSys").value = e && e.system || "";
+  $("eTT").value = e && e.testType || "";
+  $("ePoc").value = e && e.poc || "";
+  $("eNotes").value = e && e.notes || "";
+  $("eSrc").hidden = !(e && e.source);
+  $("eRemove").hidden = !e;
+  $("eErr").textContent = "";
+  $("evDlg").showModal();
+  if (!e) $("eName").focus();
+}
+async function saveEvent(ev){
+  ev.preventDefault();
+  const body = {
+    id: editing ? editing.id : undefined,
+    name: $("eName").value.trim(), start: $("eStart").value, end: $("eEnd").value || null,
+    jobType: $("eType").value, status: $("eStatus").value, priority: $("ePrio").value,
+    location: $("eLoc").value, system: $("eSys").value, testType: $("eTT").value,
+    poc: $("ePoc").value, notes: $("eNotes").value
+  };
+  if (!body.name){ $("eErr").textContent = "Give the event a title."; return; }
+  if (!body.start){ $("eErr").textContent = "Pick a start date."; return; }
+  if (body.end && body.end < body.start){ $("eErr").textContent = "The end date is before the start date."; return; }
+  const btn = $("eSave"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    await api("/api/cal/event", { method: "POST", body: JSON.stringify(body) });
+    $("evDlg").close();
+    toast(editing ? "Event updated ✓" : "Event added ✓");
+    view = parse(body.start); view.setDate(1);
+    await load();
+  } catch(err){ $("eErr").textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = "Save"; }
+}
+async function removeEvent(){
+  if (!editing) return;
+  if (!confirm("Remove “" + editing.name + "” from the calendar?" + (editing.source ? " It stays in the Test List." : ""))) return;
+  const btn = $("eRemove"); btn.disabled = true;
+  try {
+    await api("/api/cal/remove", { method: "POST", body: JSON.stringify({ id: editing.id }) });
+    $("evDlg").close();
+    toast("Event removed");
+    await load();
+  } catch(err){ $("eErr").textContent = err.message; }
+  finally { btn.disabled = false; }
+}
+
+/* ---- wiring ---- */
+$("prevBtn").onclick = () => { view.setMonth(view.getMonth() - 1); selDay = null; render(); };
+$("nextBtn").onclick = () => { view.setMonth(view.getMonth() + 1); selDay = null; render(); };
+$("todayBtn").onclick = () => { view = new Date(); view.setDate(1); selDay = todayStr(); render(); };
+$("addBtn").onclick = () => openEvent(null);
+$("evForm").onsubmit = saveEvent;
+$("eCancel").onclick = () => $("evDlg").close();
+$("eRemove").onclick = removeEvent;
+$("eStart").onchange = () => { if ($("eEnd").value && $("eEnd").value < $("eStart").value) $("eEnd").value = ""; };
+$("weeks").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ev]");
+  if (b && getComputedStyle(b).display !== "none"){ openEvent(EVENTS.find(e => e.id === b.dataset.ev)); return; }
+  const cell = ev.target.closest("[data-day]");
+  if (!cell) return;
+  const day = cell.dataset.day;
+  if (selDay === day && !EVENTS.some(e => evStart(e) <= day && evEnd(e) >= day)) { openEvent(null, day); return; }
+  selDay = day;
+  const d = parse(day);
+  if (d.getMonth() !== view.getMonth()){ view = new Date(d.getFullYear(), d.getMonth(), 1); }
+  render();
+  if (window.innerWidth <= 640) $("agenda").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("weeks").addEventListener("dblclick", ev => { const cell = ev.target.closest("[data-day]"); if (cell && !ev.target.closest("[data-ev]")) openEvent(null, cell.dataset.day); });
+$("alist").addEventListener("click", ev => { const li = ev.target.closest("li[data-ev]"); if (li) openEvent(EVENTS.find(e => e.id === li.dataset.ev)); });
+
+renderLegend();
+load(true);
+setInterval(() => { if (!document.querySelector("dialog[open]")) load(); }, 60000);
+</script>
+</body>
+</html>
