@@ -109,22 +109,21 @@ async function droneSheets() {
       { header: "Item", width: 34 }, { header: "Type", width: 16 }, { header: "Vendor", width: 14 },
       { header: "Serial Number", width: 22 }, { header: "Location", width: 14 }, { header: "Availability", width: 12 },
       { header: "Borrower", width: 18 }, { header: "Project", width: 18 }, { header: "Borrowed On", type: "date", width: 12 },
-      { header: "Due Back", type: "date", width: 12 }, { header: "Notion", type: "link", width: 10 }
+      { header: "Due Back", type: "date", width: 12 }
     ],
     rows: items.map(it => { const r = open.get(it.url) || {}; return [
-      it.Name, it.type, it.vendor, it.serial, it.location, avail(it), r.borrower, r.project, r.bon, r.due,
-      { text: "Open", url: it.url }]; })
+      it.Name, it.type, it.vendor, it.serial, it.location, avail(it), r.borrower, r.project, r.bon, r.due]; })
   }, {
     name: "Drone Borrow Log",
     columns: [
       { header: "Item", width: 34 }, { header: "Borrower", width: 18 }, { header: "Project", width: 18 },
       { header: "Destination", width: 18 }, { header: "Status", width: 11 }, { header: "Borrowed On", type: "date", width: 12 },
       { header: "Due Back", type: "date", width: 12 }, { header: "Returned On", type: "date", width: 12 },
-      { header: "Overdue", width: 9 }, { header: "Note", width: 30 }, { header: "Notion", type: "link", width: 10 }
+      { header: "Overdue", width: 9 }, { header: "Note", width: 30 }
     ],
     rows: records.map(r => { const it = byUrl.get(r.item) || {}; return [
       it.Name, r.borrower, r.project, r.dest, r.status, r.bon, r.due, r.ron,
-      (r.status === "Borrowed" && !r.ron && r.due && r.due.slice(0, 10) < t) ? "Yes" : "", r.note, { text: "Open", url: r.url }]; })
+      (r.status === "Borrowed" && !r.ron && r.due && r.due.slice(0, 10) < t) ? "Yes" : "", r.note]; })
   }];
 }
 

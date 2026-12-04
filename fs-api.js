@@ -128,11 +128,11 @@ module.exports = function makeFsApi({ notion, notionUpload, queryAll }) {
         { header: "Serial Number", width: 20 }, { header: "Location", width: 14 }, { header: "Status", width: 14 },
         { header: "Availability", width: 12 }, { header: "Borrower", width: 18 }, { header: "Project", width: 18 },
         { header: "Borrowed On", type: "date", width: 12 }, { header: "Due Back", type: "date", width: 12 },
-        { header: "Remarks", width: 30 }, { header: "Notion", type: "link", width: 10 }
+        { header: "Remarks", width: 30 }
       ],
       rows: items.map(it => { const r = open.get(it.id) || {}; return [
         it.no, it.name, it.group, it.serial, it.location, it.status, avail(it), r.borrower, r.project,
-        r.bon, r.due, it.remarks, { text: "Open", url: it.url }]; })
+        r.bon, r.due, it.remarks]; })
     }, {
       name: "FS Borrow Log",
       columns: [
@@ -140,11 +140,11 @@ module.exports = function makeFsApi({ notion, notionUpload, queryAll }) {
         { header: "Group", width: 20 }, { header: "Borrower", width: 18 }, { header: "Project", width: 18 },
         { header: "Destination", width: 18 }, { header: "Status", width: 11 }, { header: "Borrowed On", type: "date", width: 12 },
         { header: "Due Back", type: "date", width: 12 }, { header: "Returned On", type: "date", width: 12 },
-        { header: "Overdue", width: 9 }, { header: "Note", width: 30 }, { header: "Notion", type: "link", width: 10 }
+        { header: "Overdue", width: 9 }, { header: "Note", width: 30 }
       ],
       rows: records.map(r => { const it = byId.get(r.item) || {}; return [
         r.batch, it.no, it.name, r.group || it.group, r.borrower, r.project, r.dest, r.status, r.bon, r.due, r.ron,
-        (r.status === "Borrowed" && !r.ron && r.due && r.due < t) ? "Yes" : "", r.note, { text: "Open", url: r.url }]; })
+        (r.status === "Borrowed" && !r.ron && r.due && r.due < t) ? "Yes" : "", r.note]; })
     }];
   }
 
