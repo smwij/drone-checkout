@@ -1,8 +1,10 @@
-// TRD Drone Checkout — static UI + small proxy to the Notion API.
+// TRD Equipment Checkout (drones + Cap.Dev FS) — static UI + small proxy to the Notion API.
 // Run:  NOTION_TOKEN=ntn_xxx node server.js   (Node 18+, no npm packages needed)
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { buildXlsx } = require("./xlsx");
+const makeFsApi = require("./fs-api");
 
 const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.NOTION_TOKEN;
@@ -89,6 +91,43 @@ function mapRecord(pg) {
   };
 }
 
+const fsApi = makeFsApi({ notion, notionUpload, queryAll });
+
+// Drone sheets for the combined Excel export (FS sheets come from fs-api.js).
+async function droneSheets() {
+  const [stock, log] = await Promise.all([queryAll(STOCK_DB), queryAll(LOG_DB)]);
+  const items = stock.map(mapItem).sort((a, b) => (a.Name || "").localeCompare(b.Name || ""));
+  const records = log.map(mapRecord).sort((a, b) => b.created.localeCompare(a.created));
+  const byUrl = new Map(items.map(it => [it.url, it]));
+  const open = new Map();
+  for (const r of records) if (r.item && r.status === "Borrowed" && !r.ron && !open.has(r.item)) open.set(r.item, r);
+  const t = today();
+  const avail = it => { const r = open.get(it.url); if (r) return (r.due && r.due.slice(0, 10) < t) ? "Overdue" : "Borrowed"; return it.location === "Destroyed" ? "Unavailable" : "Available"; };
+  return [{
+    name: "Drone Inventory",
+    columns: [
+      { header: "Item", width: 34 }, { header: "Type", width: 16 }, { header: "Vendor", width: 14 },
+      { header: "Serial Number", width: 22 }, { header: "Location", width: 14 }, { header: "Availability", width: 12 },
+      { header: "Borrower", width: 18 }, { header: "Project", width: 18 }, { header: "Borrowed On", type: "date", width: 12 },
+      { header: "Due Back", type: "date", width: 12 }, { header: "Notion", type: "link", width: 10 }
+    ],
+    rows: items.map(it => { const r = open.get(it.url) || {}; return [
+      it.Name, it.type, it.vendor, it.serial, it.location, avail(it), r.borrower, r.project, r.bon, r.due,
+      { text: "Open", url: it.url }]; })
+  }, {
+    name: "Drone Borrow Log",
+    columns: [
+      { header: "Item", width: 34 }, { header: "Borrower", width: 18 }, { header: "Project", width: 18 },
+      { header: "Destination", width: 18 }, { header: "Status", width: 11 }, { header: "Borrowed On", type: "date", width: 12 },
+      { header: "Due Back", type: "date", width: 12 }, { header: "Returned On", type: "date", width: 12 },
+      { header: "Overdue", width: 9 }, { header: "Note", width: 30 }, { header: "Notion", type: "link", width: 10 }
+    ],
+    rows: records.map(r => { const it = byUrl.get(r.item) || {}; return [
+      it.Name, r.borrower, r.project, r.dest, r.status, r.bon, r.due, r.ron,
+      (r.status === "Borrowed" && !r.ron && r.due && r.due.slice(0, 10) < t) ? "Yes" : "", r.note, { text: "Open", url: r.url }]; })
+  }];
+}
+
 async function handleApi(req, body) {
   if (req.method === "GET" && req.url === "/api/data") {
     const [stock, log] = await Promise.all([queryAll(STOCK_DB), queryAll(LOG_DB)]);
@@ -150,7 +189,7 @@ async function handleApi(req, body) {
   return null;
 }
 
-const INDEX = path.join(__dirname, "public", "index.html");
+const PAGES = { "/": "index.html", "/fs": "fs.html" };
 
 http.createServer((req, res) => {
   const chunks = [];
@@ -162,14 +201,27 @@ http.createServer((req, res) => {
           res.writeHead(401, { "Content-Type": "application/json" });
           return res.end('{"error":"unauthorized"}');
         }
+        if (req.method === "GET" && req.url === "/api/export.xlsx") {
+          const [drone, fsSheets] = await Promise.all([droneSheets(), fsApi.sheets()]);
+          const buf = buildXlsx([...drone, ...fsSheets]);
+          res.writeHead(200, {
+            "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": 'attachment; filename="TRD-equipment-' + today() + '.xlsx"',
+            "Content-Length": buf.length
+          });
+          return res.end(buf);
+        }
         const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
-        const out = await handleApi(req, body);
+        const out = req.url.startsWith("/api/fs/") ? await fsApi.handle(req, body) : await handleApi(req, body);
         if (out === null) { res.writeHead(404, { "Content-Type": "application/json" }); return res.end('{"error":"not found"}'); }
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(JSON.stringify(out));
       }
-      fs.readFile(INDEX, (err, data) => {
-        if (err) { res.writeHead(500); return res.end("public/index.html missing"); }
+      const pathname = req.url.split("?")[0].replace(/\/+$/, "") || "/";
+      const page = PAGES[pathname];
+      if (!page) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
+      fs.readFile(path.join(__dirname, "public", page), (err, data) => {
+        if (err) { res.writeHead(500); return res.end("public/" + page + " missing"); }
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(data);
       });
@@ -178,4 +230,4 @@ http.createServer((req, res) => {
       res.end(JSON.stringify({ error: String(err.message || err) }));
     }
   });
-}).listen(PORT, () => console.log("TRD Drone Checkout running at http://localhost:" + PORT));
+}).listen(PORT, () => console.log("TRD Equipment Checkout running at http://localhost:" + PORT));

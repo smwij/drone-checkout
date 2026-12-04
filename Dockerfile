@@ -1,6 +1,6 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY server.js ./
+COPY server.js xlsx.js fs-api.js ./
 COPY public ./public
 ENV PORT=3000
 EXPOSE 3000

@@ -1,4 +1,24 @@
-# TRD Drone Checkout
+# TRD Equipment Checkout
+
+One app for both inventories, switched with the **Drones / FS equipment**
+toggle at the top:
+
+| Page  | Inventory (read-only)               | Borrow log            | API          |
+|-------|-------------------------------------|-----------------------|--------------|
+| `/`   | 📦 Drone stock + part Database (1)  | 🛸 Drone Borrow Log   | `/api/*`     |
+| `/fs` | FS DB (Cap.Dev equipment)           | FS Borrow Log         | `/api/fs/*`  |
+
+The Notion databases stay separate; only the app is shared. One team key
+and one "your name" entry work on both pages.
+
+- **QR labels**: drone labels encode `/?scan=<id>`, FS labels `/fs?scan=<id>`.
+  A label opened on the wrong page is forwarded to the other one automatically.
+- **Export Excel** (either page) downloads `TRD-equipment-YYYY-MM-DD.xlsx` with four
+  sheets: Drone Inventory, Drone Borrow Log, FS Inventory, FS Borrow Log
+  (`GET /api/export.xlsx`, built by `xlsx.js`, no npm packages).
+- The FS integration needs the Notion integration connected to the **FS Database** page too.
+
+## Drone checkout
 
 Standalone borrow/return web app for the TRD drone fleet. It reads the
 **📦 Drone stock + part Database (1)** in Notion (read-only) and writes

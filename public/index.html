@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TRD Drone Checkout</title>
+<title>Drones · TRD Checkout</title>
 <style>
 /* Layout: iOS liquid-glass — large title, grouped inset list on gray, frosted panes over fixed color pools. */
 :root{
@@ -55,6 +55,10 @@ body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:non
 .navrow{display:flex; justify-content:flex-end; gap:20px; padding-block:14px 0}
 .navrow a{color:var(--accent); text-decoration:none; font-size:15px}
 .navrow a:active{opacity:.5}
+.seg{margin-right:auto; display:inline-flex; padding:3px; gap:2px; border-radius:11px; background:var(--field); border:1px solid var(--glass-line)}
+.seg a{padding:5px 14px; border-radius:8px; color:var(--muted)!important; font-size:14px; font-weight:600}
+.seg a[aria-current=page]{background:var(--accent-tint); color:var(--accent)!important}
+@media (max-width:520px){ .navrow{flex-wrap:wrap; row-gap:10px} .seg{flex:1 0 100%} .seg a{flex:1; text-align:center} }
 header.top{padding-block:4px 16px}
 h1{font-size:32px; font-weight:700; letter-spacing:.2px; margin:0; line-height:1.2; text-wrap:balance}
 .sub{color:var(--muted); font-size:14px; margin:4px 0 0}
@@ -150,7 +154,7 @@ dialog label input{font-weight:400; font-size:16px; text-transform:none; letter-
 /* ---- QR scanner ---- */
 #scanBtn,#selectBtn{height:38px; border-radius:11px; flex:0 0 auto; display:inline-flex; align-items:center; gap:7px}
 .tbreak{flex-basis:100%; height:0}
-#selectBtn,#regBtn{height:34px}
+#selectBtn,#regBtn,#xlsBtn{height:34px}
 #selectBtn{margin-left:auto}
 /* Show the camera's full frame (no crop) so the preview matches exactly what gets scanned. */
 .scanbox{position:relative; margin:12px 20px 0; border-radius:16px; overflow:hidden; background:#000; min-height:200px}
@@ -222,6 +226,9 @@ body.select-mode li.item{cursor:pointer}
 
 <div class="wrap">
   <nav class="navrow">
+    <div class="seg" role="navigation" aria-label="Inventory">
+      <a href="/" aria-current="page">Drones</a><a href="/fs">FS equipment</a>
+    </div>
     <a href="#" id="labelsLink">QR labels</a>
     <a href="https://app.notion.com/p/412ba2f496588187ad64f6d70c15cff9" target="_blank" rel="noopener">Stock database</a>
     <a href="https://app.notion.com/p/1902f54054e04a168ec5980f78b112f0" target="_blank" rel="noopener">Borrow log</a>
@@ -256,6 +263,7 @@ body.select-mode li.item{cursor:pointer}
     <span class="tbreak" aria-hidden="true"></span>
     <button class="act secondary" id="regBtn" type="button" title="Add a new drone to the inventory">＋ Register</button>
     <button class="act secondary" id="selectBtn" type="button" title="Select several items, then check them out together">Select</button>
+    <button class="act secondary" id="xlsBtn" type="button" title="Download drones and FS equipment (inventory + borrow logs) as one Excel file">Export Excel</button>
   </div>
 
   <p class="meta-line" id="metaLine" hidden><span id="countLine"></span><span id="updatedLine"></span></p>
@@ -605,6 +613,7 @@ function toast(msg){
 const normCode = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const qrPayload = it => location.origin + "/?scan=" + it.id.replace(/-/g, "");
 let pendingScan = new URLSearchParams(location.search).get("scan") || "";
+const hopped = new URLSearchParams(location.search).has("hop");
 if (pendingScan) history.replaceState(null, "", location.pathname);
 
 function findByCode(text){
@@ -1117,6 +1126,7 @@ function wire(){
     if (b){ cart.splice(+b.dataset.rm, 1); refreshCartViews(); }
   });
   $("regBtn").addEventListener("click", openRegister);
+  $("xlsBtn").addEventListener("click", exportExcel);
   $("regForm").addEventListener("submit", submitRegister);
   $("rCancel").addEventListener("click", () => $("regDlg").close());
   $("rPhoto").addEventListener("change", pickPhoto);
@@ -1161,6 +1171,24 @@ function wire(){
   });
 }
 
+async function exportExcel(){
+  const btn = $("xlsBtn");
+  btn.disabled = true;
+  try {
+    let key = ""; try { key = localStorage.getItem("trd-key") || ""; } catch(e){}
+    const res = await fetch("/api/export.xlsx", { headers: { "X-Team-Key": key } });
+    if (!res.ok){ let m = res.status === 401 ? "wrong or missing access key" : "HTTP " + res.status; try { m = (await res.json()).error || m; } catch(e){} throw new Error(m); }
+    const blob = await res.blob();
+    const name = (/filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "") || [])[1] || "TRD-equipment.xlsx";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast("Exported " + name);
+  } catch(err){ toast("Export failed: " + err.message); }
+  finally { btn.disabled = false; }
+}
+
 async function load(){
   try {
     const d = await api("/api/data");
@@ -1172,8 +1200,9 @@ async function load(){
     $("gate").hidden = true;
     $("status").className = "empty";
     if (pendingScan){   // opened via a scanned label URL (?scan=…)
-      const it = findByCode(pendingScan);
+      const code0 = pendingScan, it = findByCode(pendingScan);
       pendingScan = "";
+      if (!it && !hopped) return location.replace("/fs?hop=1&scan=" + encodeURIComponent(code0));   // maybe an FS label
       if (it) actOnItem(it);
       else toast("No inventory item matches the scanned code.");
     }
